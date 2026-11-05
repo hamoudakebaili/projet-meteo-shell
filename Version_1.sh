@@ -55,13 +55,13 @@ if [ ! -f "$fichier" ]; then
 fi
 
 # Extraire la température actuelle
-temperature_actuelle=$(grep '°C' "$fichier" | head -1 | grep -oE '[+-]?[0-9]+' | head -1)
+temperature_actuelle=$(grep '°C' "$fichier" | head -1 | grep -oE '[+-]?[0-9]+' | head -1 | tr -d '+')
 
 # Extraire la ligne des températures du lendemain
 ligne_demain=$(grep '°C' "$fichier" | head -3 | tail -1)
 
 # Extraire la température de demain à midi
-temperature_demain=$(echo "$ligne_demain" | grep -oE '[+-]?[0-9]+(\([+-]?[0-9]+\))? °C' | head -2 | tail -1 | grep -oE '^[+-]?[0-9]+')
+temperature_demain=$(echo "$ligne_demain" | grep -oE '[+-]?[0-9]+(\([+-]?[0-9]+\))? °C' | head -2 | tail -1 | grep -oE '^[+-]?[0-9]+' | tr -d '+')
 
 # Vérifier que les températures ont été trouvées
 if [ -z "$temperature_actuelle" ] || [ -z "$temperature_demain" ]; then

@@ -1,22 +1,37 @@
-
 #!/bin/bash
 
 # Projet météo - Université de Toulouse
 # Extraction, formatage et enregistrement des données météo
 
-# PARTIE 1 
+# Se placer dans le dossier du script (utile pour cron, qui part d'ailleurs)
+cd "${0%/*}" 2>/dev/null
 
-# Vérifier si une ville a été donnée
-if [ $# -eq 0 ]; then
-    echo "Utilisation : bash Extracteur_Météo.sh <ville>"
+# --- KAN-57 : fichier où l'on note les erreurs, avec la date et l'heure ---
+fichier_erreurs="meteo_error.log"
+
+erreur() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERREUR ($ville) : $1" >> "$fichier_erreurs"
+    echo "Erreur : $1"
     exit 1
-fi
+}
 
-# Récupérer le nom de la ville
-ville="$1"
+# PARTIE 1
+
+# --- KAN-41 : ville par défaut si aucun argument n'est donné ---
+ville_par_defaut="Toulouse"
+ville="${1:-$ville_par_defaut}"
+
+# Adresse du service (on ne la change que pour les tests)
+service="${WTTR_URL:-https://wttr.in}"
+
+# Dans une adresse web, les espaces s'écrivent avec un +
+ville_url=$(echo "$ville" | tr ' ' '+')
 
 # Télécharger les données météo
-curl -sS "https://wttr.in/${ville}?T" -o meteo_brut.txt
+# -f : échoue si le serveur répond une erreur, -m 15 : abandonne après 15 secondes
+if ! curl -sf -m 15 "${service}/${ville_url}?T" -o meteo_brut.txt; then
+    erreur "impossible de joindre wttr.in"
+fi
 
 echo "Les données météo de $ville ont été enregistrées."
 
@@ -26,8 +41,7 @@ fichier="meteo_brut.txt"
 
 # Vérifier que le fichier existe
 if [ ! -f "$fichier" ]; then
-    echo "Erreur : le fichier $fichier n'existe pas."
-    exit 1
+    erreur "le fichier $fichier n'existe pas."
 fi
 
 # Extraire la température actuelle
@@ -41,8 +55,7 @@ temperature_demain=$(echo "$ligne_demain" | grep -oE '[+-]?[0-9]+(\([+-]?[0-9]+\
 
 # Vérifier que les températures ont été trouvées
 if [ -z "$temperature_actuelle" ] || [ -z "$temperature_demain" ]; then
-    echo "Erreur : impossible d'extraire les températures."
-    exit 1
+    erreur "impossible d'extraire les températures."
 fi
 
 # PARTIE 3

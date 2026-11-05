@@ -4,7 +4,7 @@
 # Projet météo - Université de Toulouse
 # Extraction, formatage et enregistrement des données météo
 
-# --- PARTIE 1 : Récupération des données météo ---
+# PARTIE 1 
 
 # Vérifier si une ville a été donnée
 if [ $# -eq 0 ]; then
@@ -20,7 +20,7 @@ curl -sS "https://wttr.in/${ville}?T" -o meteo_brut.txt
 
 echo "Les données météo de $ville ont été enregistrées."
 
-# --- PARTIE 2 : Extraction des températures ---
+# PARTIE 2
 
 fichier="meteo_brut.txt"
 
@@ -45,7 +45,7 @@ if [ -z "$temperature_actuelle" ] || [ -z "$temperature_demain" ]; then
     exit 1
 fi
 
-# --- PARTIE 3 : Formatage et enregistrement ---
+# PARTIE 3
 
 # Récupérer la date et l'heure actuelles
 date_meteo=$(date +%Y-%m-%d)

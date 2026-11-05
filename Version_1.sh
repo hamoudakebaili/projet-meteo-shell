@@ -58,6 +58,26 @@ if [ -z "$temperature_actuelle" ] || [ -z "$temperature_demain" ]; then
     erreur "impossible d'extraire les températures."
 fi
 
+# --- KAN-49 : informations supplémentaires (vent, visibilité, humidité) ---
+ligne_vent=$(grep 'km/h' "$fichier" | head -1)
+vent=$(echo "$ligne_vent" | grep -oE '[0-9]+(-[0-9]+)? km/h' | head -1)
+
+ligne_visibilite=$(grep -A 1 'km/h' "$fichier" | head -2 | tail -1)
+visibilite=$(echo "$ligne_visibilite" | grep -oE '[0-9]+([.,][0-9]+)? km' | head -1)
+
+if [ -z "$vent" ]; then
+    erreur "vent manquant."
+fi
+
+if [ -z "$visibilite" ]; then
+    erreur "visibilité manquante."
+fi
+
+# Humidité : absente du bulletin texte, on utilise le format court
+humidite=$(curl -sf -m 15 "${service}/${ville_url}?format=%h")
+if [ -z "$humidite" ]; then
+    humidite="non disponible"
+fi
 # PARTIE 3
 
 # Récupérer la date et l'heure actuelles
@@ -65,7 +85,7 @@ date_meteo=$(date +%Y-%m-%d)
 heure_meteo=$(date +%H:%M)
 
 # Regrouper les informations sur une seule ligne
-ligne_meteo="$date_meteo - $heure_meteo - $ville : ${temperature_actuelle}°C - ${temperature_demain}°C"
+ligne_meteo="$date_meteo - $heure_meteo - $ville : ${temperature_actuelle}°C - ${temperature_demain}°C - vent $vent - visibilité $visibilite - humidité $humidite"
 
 # Ajouter le résultat dans meteo.txt
 echo "$ligne_meteo" >> meteo.txt

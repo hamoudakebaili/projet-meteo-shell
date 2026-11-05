@@ -1,56 +1,50 @@
 #!/bin/bash
 
-# Fichier contenant les donnees meteo
-fichier="${1:-meteo_brut.txt}"
+# KAN-49 : informations meteo supplementaires
+# Utilisation : bash extraction_infos_sans_format.sh meteo_brut.txt Toulouse
 
-# Vérifier que le fichier existe
+fichier="${1:-meteo_brut.txt}"
+ville="${2:-Toulouse}"
+
+# Verifier que le fichier existe
 if [ ! -f "$fichier" ]; then
     echo "Erreur : le fichier $fichier n'existe pas."
     exit 1
 fi
 
-# Récuperer la ligne contenant le vent
+# Extraire le vent du bulletin classique
 ligne_vent=$(grep 'km/h' "$fichier" | head -1)
+vent=$(echo "$ligne_vent" | grep -oE '[0-9]+(-[0-9]+)? km/h' | head -1)
 
-# Garder uniquement le nombre avant km/h
-vent=$(echo "$ligne_vent" | grep -oE '[0-9]+ km/h' | head -1)
-
-# Récuperer la ligne de visibilite
+# Extraire la visibilite du bulletin classique
 ligne_visibilite=$(grep -A 1 'km/h' "$fichier" | head -2 | tail -1)
+visibilite=$(echo "$ligne_visibilite" | grep -oE '[0-9]+([.,][0-9]+)? km' | head -1)
 
-# Enlever les espaces inutiles
-visibilite=$(echo "$ligne_visibilite" | grep -oE '[0-9]+ km' | head -1)
+# Recuperer un bulletin detaille en texte pour l'humidite
+ville_url=$(echo "$ville" | tr ' ' '+')
+curl -s "https://v2.wttr.in/${ville_url}?T" -o meteo_detail.txt
 
-# Récuperer la ville indiquee par l'utilisateur
-ville="${2:-Toulouse}"
+# Chercher la ligne indiquant l'humidite
+ligne_humidite=$(grep -i 'humidity' meteo_detail.txt | head -1)
+humidite=$(echo "$ligne_humidite" | grep -oE '[0-9]+%' | head -1)
 
-# Récuperer l'humidite de cette ville
-humidite=$(curl -s "https://wttr.in/${ville}?format=%h")
-
-# Vérifier si l'humidite est vide
-if [ -z "$humidite" ]; then
-    echo "Erreur : humidite non recuperee."
-    exit 1
-fi
-
-# Vérifier le vent
+# Verifier les informations
 if [ -z "$vent" ]; then
     echo "Erreur : vent manquant."
     exit 1
 fi
 
-# Vérifier la visibilite
 if [ -z "$visibilite" ]; then
     echo "Erreur : visibilite manquante."
     exit 1
 fi
 
-# Vérifier l'humidite
 if [ -z "$humidite" ]; then
-    echo "Erreur : humidite manquante."
+    echo "Erreur : humidite manquante. Verifier le bulletin detaille."
     exit 1
 fi
+
+# Afficher les resultats
 echo "Vitesse du vent : $vent"
 echo "Visibilite : $visibilite"
 echo "Humidite : $humidite"
-

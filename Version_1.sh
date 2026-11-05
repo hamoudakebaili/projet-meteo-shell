@@ -17,6 +17,16 @@ erreur() {
 
 # PARTIE 1
 
+# --- KAN-46 : option -a pour archiver dans meteo_YYYYMMDD.txt ---
+archive=0
+while getopts "a" option; do
+    case "$option" in
+        a) archive=1 ;;
+        *) echo "Utilisation : bash $0 [-a] [ville]"; exit 1 ;;
+    esac
+done
+shift $((OPTIND - 1))
+
 # --- KAN-41 : ville par défaut si aucun argument n'est donné ---
 ville_par_defaut="Toulouse"
 ville="${1:-$ville_par_defaut}"
@@ -90,6 +100,20 @@ ligne_meteo="$date_meteo - $heure_meteo - $ville : ${temperature_actuelle}°C - 
 # Ajouter le résultat dans meteo.txt
 echo "$ligne_meteo" >> meteo.txt
 
+# --- KAN-46 : créer le fichier du jour meteo_YYYYMMDD.txt ---
+if [ "$archive" -eq 1 ]; then
+    fichier_archive="meteo_$(date +%Y%m%d).txt"
+
+    # Créer le fichier du jour s'il n'existe pas encore
+    if [ ! -f "$fichier_archive" ]; then
+        touch "$fichier_archive"
+        echo "Nouveau fichier créé : $fichier_archive"
+    fi
+
+    # Ajouter le nouveau résultat à la fin du fichier du jour
+    echo "$ligne_meteo" >> "$fichier_archive"
+    echo "Les données ont aussi été archivées dans $fichier_archive."
+fi
 # Afficher le résultat
 echo "$ligne_meteo"
 echo "Les données ont été ajoutées dans meteo.txt."

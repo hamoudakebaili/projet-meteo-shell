@@ -1,95 +1,70 @@
 # Projet météo
 
-## 1. Objectif du projet
+## 1. Objectif
 
-Créer un script Shell permettant de récupérer
-et d'exploiter les données météo avec wttr.in.
+Un script Shell qui récupère la météo d'une ville sur wttr.in et l'écrit sur une ligne dans `meteo.txt`.
+Il garde la température actuelle, la prévision de demain à midi, le vent, la visibilité et l'humidité.
 
-Le script extrait la température actuelle et la prévision du lendemain (à midi),
-ainsi que le vent, la visibilité et l'humidité, puis les enregistre sur une seule ligne
-dans un fichier texte.
+## 2. Lancer le script
 
-## 2. Exécution du script
+bash Extracteur_Meteo.sh Toulouse
 
-Le script est exécuté avec une ville passée
-en argument.
+Sans ville, il prend Toulouse. Pour changer la ville par défaut, on modifie `ville_par_defaut` au début du script.
+Si le nom de la ville a un espace, on met des guillemets :
 
-Exemple d'utilisation :
+bash Extracteur_Meteo.sh "New York"
 
-bash Version_1.sh Toulouse
-
-Si aucune ville n'est donnée, le script utilise la ville par défaut (Toulouse).
-Pour la changer, modifier la variable `ville_par_defaut` en haut du script.
-
-Une ville avec un espace se met entre guillemets :
-
-bash Version_1.sh "New York"
-
-Chaque exécution ajoute une ligne à `meteo.txt` :
+Chaque lancement ajoute une ligne dans `meteo.txt`, par exemple :
 
 2026-11-05 - 19:47 - Toulouse : 10°C - 14°C - vent 4 km/h - visibilité 10 km - humidité 81%
 
-L'ordre des informations est : date - heure - ville : température actuelle - prévision du lendemain
-à midi - vent - visibilité - humidité.
+L'ordre est : date, heure, ville, température actuelle, prévision de demain à midi, vent, visibilité, humidité.
 
-Remarque sur l'humidité : elle n'existe pas dans le bulletin texte de wttr.in.
-Elle est récupérée avec le format court `?format=%h` du même service.
+L'humidité n'est pas dans le bulletin texte de wttr.in. On la récupère avec le format court `?format=%h`.
 
 ## 3. Historique par jour (option -a)
 
-L'option `-a` archive aussi chaque résultat dans un fichier du jour,
-`meteo_YYYYMMDD.txt` (par exemple `meteo_20261105.txt`).
-Le fichier est créé à la première exécution de la journée, puis chaque exécution
-ajoute sa ligne à la suite. `meteo.txt` continue d'être rempli comme avant.
+Avec `-a`, le résultat est aussi ajouté dans un fichier du jour, `meteo_YYYYMMDD.txt` (par exemple `meteo_20261105.txt`).
+Le fichier est créé au premier lancement de la journée, puis les lignes s'ajoutent à la suite.
 
-bash Version_1.sh -a Toulouse
+bash Extracteur_Meteo.sh -a Toulouse
 
-Sans ville, la ville par défaut est utilisée :
+L'option doit être écrite avant la ville, sinon elle est ignorée.
 
-bash Version_1.sh -a
+## 4. Automatiser avec cron
 
-Attention : l'option `-a` doit être écrite **avant** la ville. Si elle est placée après,
-elle est ignorée.
+cron lance une commande tout seul à des heures régulières (sous Linux).
 
-## 4. Automatisation avec cron
+1. On ouvre la liste des tâches : `crontab -e`
+2. On ajoute une ligne, par exemple pour lancer le script toutes les heures :
 
-`cron` est un outil Linux qui lance une commande toute seule à des heures régulières.
+   0 * * * * bash /chemin/complet/Extracteur_Meteo.sh Toulouse
 
-1. Ouvrir la liste des tâches : `crontab -e`
-2. Ajouter une ligne, par exemple pour lancer le script toutes les heures :
+3. On enregistre, puis on vérifie avec `crontab -l`.
 
-   0 * * * * bash /chemin/complet/Version_1.sh Toulouse
+Les 5 champs avant la commande sont : minute, heure, jour du mois, mois, jour de la semaine.
+Quelques exemples :
 
-3. Enregistrer et quitter, puis vérifier avec `crontab -l`.
+- toutes les 30 minutes : `*/30 * * * *`
+- toutes les heures : `0 * * * *`
+- tous les jours à 8 h : `0 8 * * *`
 
-Les 5 champs avant la commande sont, dans l'ordre : minute, heure, jour du mois, mois, jour de la semaine.
+Il faut mettre le chemin complet du script, parce que cron ne part pas du dossier du projet.
+Le script se place lui-même dans son dossier, donc `meteo.txt` s'écrit à côté.
+Pour voir si ça tourne : `tail meteo.txt`.
 
-| Fréquence | Ligne cron |
-|---|---|
-| Toutes les 30 minutes | `*/30 * * * * bash /chemin/complet/Version_1.sh` |
-| Toutes les heures | `0 * * * * bash /chemin/complet/Version_1.sh` |
-| Tous les jours à 8 h | `0 8 * * * bash /chemin/complet/Version_1.sh` |
-| Toutes les heures, avec l'historique par jour | `0 * * * * bash /chemin/complet/Version_1.sh -a Toulouse` |
+## 5. Erreurs
 
-À savoir :
-- Il faut écrire le **chemin complet** du script, car cron ne part pas du dossier du projet. Le script se place lui-même dans son dossier : `meteo.txt` est donc écrit à côté de lui.
-- Sans ville dans la ligne cron, la ville par défaut est utilisée.
-- Pour vérifier que ça tourne : `tail meteo.txt`.
-
-## 5. Erreurs et journal
-
-Si wttr.in est injoignable, ou si les températures ne sont pas trouvées,
-rien n'est écrit dans `meteo.txt`. Le script ajoute une ligne avec la date et l'heure
-dans `meteo_error.log` :
+Si wttr.in ne répond pas, ou si les températures ne sont pas trouvées, rien n'est écrit dans `meteo.txt`.
+Le script écrit une ligne avec la date et l'heure dans `meteo_error.log` :
 
 [2026-11-05 16:43:06] ERREUR (Paris) : impossible de joindre wttr.in
 
 Avec cron, c'est ce fichier qu'il faut regarder si `meteo.txt` ne grossit plus.
 
-## 6. Sauvegarde au format JSON
+## 6. Sauvegarde en JSON
 
-Le script `variante_2_JSON.sh` enregistre la météo d'une ville dans `meteo.json`
-au lieu d'un fichier texte :
+Le script `variante_2_JSON.sh` écrit la météo dans `meteo.json` :
 
 bash variante_2_JSON.sh Paris
 
@@ -104,13 +79,18 @@ bash variante_2_JSON.sh Paris
   "visibilite": "10 km"
 }
 
-Chaque exécution remplace le contenu de `meteo.json`.
+À chaque lancement, `meteo.json` est remplacé.
 
-## 7. Historique des versions
+On peut aussi avoir le JSON avec le script principal grâce à l'option `-j`, seule ou avec `-a` :
 
-- Version 1 (v1.0) : récupération, extraction et formatage des données.
-- Version 2 (v2.0) : ville par défaut et automatisation cron.
-- Version 3 (v3.0) : historique par jour, option `-a`.
-- Variante 1 : vent, visibilité et humidité dans la ligne de `meteo.txt`.
-- Variante 2 : sauvegarde au format JSON (`variante_2_JSON.sh`).
-- Variante 3 : gestion des erreurs et journal `meteo_error.log`.
+bash Extracteur_Meteo.sh -j Paris
+bash Extracteur_Meteo.sh -a -j Paris
+
+## 7. Versions
+
+- Version 1 (v1.0) : récupération, extraction et formatage
+- Version 2 (v2.0) : ville par défaut et cron
+- Version 3 (v3.0) : historique par jour avec `-a`
+- Variante 1 : vent, visibilité et humidité
+- Variante 2 : sauvegarde en JSON
+- Variante 3 : gestion des erreurs et `meteo_error.log`

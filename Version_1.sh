@@ -18,11 +18,14 @@ erreur() {
 # PARTIE 1
 
 # --- KAN-46 : option -a pour archiver dans meteo_YYYYMMDD.txt ---
+# --- Variante 2 : option -j pour enregistrer aussi en JSON dans meteo.json ---
 archive=0
-while getopts "a" option; do
+json=0
+while getopts "aj" option; do
     case "$option" in
         a) archive=1 ;;
-        *) echo "Utilisation : bash $0 [-a] [ville]"; exit 1 ;;
+        j) json=1 ;;
+        *) echo "Utilisation : bash $0 [-a] [-j] [ville]"; exit 1 ;;
     esac
 done
 shift $((OPTIND - 1))
@@ -104,9 +107,8 @@ echo "$ligne_meteo" >> meteo.txt
 if [ "$archive" -eq 1 ]; then
     fichier_archive="meteo_$(date +%Y%m%d).txt"
 
-    # Créer le fichier du jour s'il n'existe pas encore
+    # Le fichier du jour est créé par >> s'il n'existe pas encore
     if [ ! -f "$fichier_archive" ]; then
-        touch "$fichier_archive"
         echo "Nouveau fichier créé : $fichier_archive"
     fi
 
@@ -114,6 +116,25 @@ if [ "$archive" -eq 1 ]; then
     echo "$ligne_meteo" >> "$fichier_archive"
     echo "Les données ont aussi été archivées dans $fichier_archive."
 fi
+
+# --- Variante 2 : enregistrer aussi les données en JSON (option -j) ---
+if [ "$json" -eq 1 ]; then
+    # Description du temps actuel : 3e ligne du bulletin, à partir de la colonne 17
+    prevision=$(head -3 "$fichier" | tail -1 | cut -c17- | xargs)
+
+    echo "{" > meteo.json
+    echo "  \"date\": \"$date_meteo\"," >> meteo.json
+    echo "  \"heure\": \"$heure_meteo\"," >> meteo.json
+    echo "  \"ville\": \"$ville\"," >> meteo.json
+    echo "  \"temperature\": \"${temperature_actuelle}°C\"," >> meteo.json
+    echo "  \"prevision\": \"$prevision\"," >> meteo.json
+    echo "  \"vent\": \"$vent\"," >> meteo.json
+    echo "  \"humidite\": \"$humidite\"," >> meteo.json
+    echo "  \"visibilite\": \"$visibilite\"" >> meteo.json
+    echo "}" >> meteo.json
+    echo "Les données ont aussi été enregistrées dans meteo.json."
+fi
+
 # Afficher le résultat
 echo "$ligne_meteo"
 echo "Les données ont été ajoutées dans meteo.txt."

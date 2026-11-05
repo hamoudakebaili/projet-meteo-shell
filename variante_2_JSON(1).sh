@@ -22,7 +22,7 @@ date_meteo=$(date +%Y-%m-%d)
 heure_meteo=$(date +%H:%M)
 
 # Télécharger les données météo
-curl -sS "https://wttr.in/${ville}?T" -o meteo_brut.txt
+curl -sf -m 15 "https://wttr.in/${ville_url}?T" -o meteo_brut.txt
 
 fichier="meteo_brut.txt"
 
